@@ -88,7 +88,7 @@
           <p id="opsWalletBalance" class="mt-0.5 text-lg font-bold text-slate-900">Rp0</p>
           <p class="text-[10px] text-slate-400">Otomatis berkurang hanya untuk Pengeluaran → Pembayaran Operasional (Cash)</p>
         </div>
-        <button type="button" id="openOpsTopupBtn" class="btn-tap rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800">+ Tambah Uang dari Owner</button>
+        <div class="flex flex-wrap gap-1.5"><button type="button" id="openOpsEditBtn" class="btn-tap rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50">Edit Saldo</button><button type="button" id="openOpsTopupBtn" class="btn-tap rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800">+ Tambah Uang dari Owner</button></div>
       </div>
       <div class="flex flex-wrap gap-2">
         <select id="fType" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"><option value="all">Semua Jenis</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option></select>
@@ -223,6 +223,33 @@
     </div>
   </div>
 
+  <!-- MODAL: Edit / Balance Kas Operasional Admin (Wajib Alasan & Kode Balancing) -->
+  <div id="opsEditModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Edit Saldo Kas Operasional</h3>
+        <button type="button" data-close="opsEditModal" class="text-xs font-semibold text-slate-500">Tutup</button>
+      </div>
+      <form id="opsEditForm" class="space-y-3 text-xs">
+        <p id="opsEditCurInfo" class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 font-semibold text-slate-800"></p>
+        <div>
+          <label class="mb-1 block font-medium text-slate-700">Nominal Saldo Cash Baru (Rp) *</label>
+          <input id="opsEditAmount" type="text" inputmode="numeric" required placeholder="0" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 font-semibold money-input" />
+        </div>
+        <div>
+          <label class="mb-1 block font-medium text-slate-700">Alasan Perubahan *</label>
+          <input id="opsEditReason" type="text" required placeholder="Mis: selisih hitung cash / koreksi input" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" />
+        </div>
+        <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1">
+          <label class="block text-[11px] font-semibold text-amber-900">Kode Balancing *</label>
+          <input id="opsEditCode" type="text" required placeholder="Kode sama dengan Kode Balancing Stok" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs uppercase" />
+          <p class="text-[10px] text-amber-800">Otomatis dicatat ke Audit Trail aplikasi Pusat.</p>
+        </div>
+        <button type="submit" class="btn-tap w-full rounded-lg bg-slate-900 py-2 font-semibold text-white">Simpan &amp; Catat Audit Trail</button>
+      </form>
+    </div>
+  </div>
+
   <script>
     
     function parseMoney(v) {
@@ -270,7 +297,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         } } catch (e) {}
       return {
         config: { pins: { pusat: '1234', keuangan: '3333' } },
-        articles: [], sales: [], debts: [], cashflow: [], batches: [], fabricRolls: 12, rejects: [], opsWallet: 1000000, opsLogs: [],
+        articles: [], sales: [], debts: [], cashflow: [], batches: [], fabricRolls: 0, rejects: [], opsWallet: 1000000, opsLogs: [],
         workers: [
           { id: 'W-1', name: 'Pekerja 1 (Potong/Jahit)', salary: 500000, checked: true },
           { id: 'W-2', name: 'Pekerja 2 (Sablon)', salary: 550000, checked: true },
@@ -837,6 +864,76 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         } catch (e) {}
       }, 12000);
     }
+
+
+    function checkBalanceCode(entered) {
+      const req = String((state.config && state.config.balanceCode) || '').trim().toUpperCase();
+      const val = String(entered || '').trim().toUpperCase();
+      if (!val) { toast('Kode balancing wajib diisi.'); return false; }
+      if (req && val !== req) { toast('Kode balancing tidak cocok!'); return false; }
+      return true;
+    }
+
+    function logAuditKeuangan(entry) {
+      if (!Array.isArray(state.auditTrail)) state.auditTrail = [];
+      const now = new Date();
+      state.auditTrail.unshift({
+        id: 'AUD-' + Date.now() + Math.random().toString(36).slice(2, 5),
+        ts: Date.now(),
+        date: now.toISOString().slice(0, 10),
+        time: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        app: 'Keuangan',
+        action: entry.action || 'Edit Kas Operasional',
+        code: entry.code || '-',
+        articleId: entry.articleId || 'KAS-OPS',
+        articleName: entry.articleName || 'Kas Operasional Admin',
+        changes: entry.changes || '-',
+        note: entry.note || ''
+      });
+      if (state.auditTrail.length > 250) state.auditTrail = state.auditTrail.slice(0, 250);
+    }
+
+    document.getElementById('openOpsEditBtn').addEventListener('click', () => {
+      const cur = Number(state.opsWallet ?? 0);
+      document.getElementById('opsEditCurInfo').textContent = `Saldo kas saat ini: ${formatRp(cur)}`;
+      setMoneyVal('opsEditAmount', cur);
+      document.getElementById('opsEditReason').value = '';
+      document.getElementById('opsEditCode').value = '';
+      openModal('opsEditModal');
+    });
+
+    document.getElementById('opsEditForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newBal = parseMoney(document.getElementById('opsEditAmount').value);
+      const reason = document.getElementById('opsEditReason').value.trim();
+      const code = document.getElementById('opsEditCode').value.trim().toUpperCase();
+      if (!reason) { toast('Alasan perubahan wajib diisi.'); document.getElementById('opsEditReason').focus(); return; }
+      if (!checkBalanceCode(code)) { document.getElementById('opsEditCode').focus(); return; }
+      const oldBal = Number(state.opsWallet ?? 0);
+      if (oldBal === newBal) { toast('Nominal saldo tidak berubah.'); closeModal('opsEditModal'); return; }
+      const diff = newBal - oldBal;
+      const diffTxt = diff >= 0 ? `+${formatRp(diff)}` : `-${formatRp(Math.abs(diff))}`;
+      state.opsWallet = newBal;
+      if (!Array.isArray(state.opsLogs)) state.opsLogs = [];
+      state.opsLogs.unshift({
+        id: 'OPS-' + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        type: 'adjust',
+        amount: Math.abs(diff),
+        balanceAfter: newBal,
+        note: `Edit Saldo (${code}): ${reason} (${formatRp(oldBal)} → ${formatRp(newBal)})`
+      });
+      logAuditKeuangan({
+        action: 'Edit Kas Operasional',
+        code,
+        articleId: 'KAS-OPS',
+        articleName: 'Kas Operasional Admin (Owner)',
+        changes: `${formatRp(oldBal)} → ${formatRp(newBal)} (${diffTxt})`,
+        note: reason
+      });
+      saveState(); closeModal('opsEditModal'); render();
+      toast(`Saldo kas diubah (${code}) & tercatat di Audit Trail Pusat.`);
+    });
 
     initRealtimeSync();
   </script>
