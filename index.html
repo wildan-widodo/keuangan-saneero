@@ -301,7 +301,7 @@
             </div>
           </div>
           <div><label class="mb-1 block font-medium">Nominal (Rp)</label><input id="cAmt" type="text" inputmode="numeric"  placeholder="250000" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 money-input" /></div>
-          <div><label class="mb-1 block font-medium">Keterangan</label><input id="cNote" placeholder="Misal: Bayar listrik & lakban packing" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
+          <div><label class="mb-1 block font-medium">Keterangan</label><input id="cNote" placeholder="Misal: Beli cat sablon, beli plastik dan lakban" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
           <div id="notaUploadWrap" class="space-y-1.5">
             <label id="cNotaLabel" class="block font-medium">Bukti Nota / Bukti Transfer (disimpan ke Google Drive)</label>
             <input id="cNotaFile" type="file" accept="image/*" class="w-full text-[11px] text-slate-600" />
@@ -615,7 +615,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       const catEl = document.getElementById('cCat');
       const opts = t === 'out'
         ? ['Pembayaran Operasional', 'Pembelian Kain', 'Gaji']
-        : ['Pelunasan Bon'];
+        : ['Pelunasan Bon', 'Jasa Sablon', 'Pembelian Online', 'Pemasukan Lainnya'];
       catEl.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
       syncCfFields();
     }
@@ -626,15 +626,25 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       const isGaji = t === 'out' && cat === 'Gaji';
       const isKain = t === 'out' && cat === 'Pembelian Kain';
       const isPelunasan = t === 'in' && cat === 'Pelunasan Bon';
-      const needsNota = isPelunasan || (t === 'out' && (cat === 'Pembayaran Operasional' || isKain));
+      const needsNota = (t === 'in') || (t === 'out' && (cat === 'Pembayaran Operasional' || isKain));
       document.getElementById('gajiFieldsWrap').classList.toggle('hidden', !isGaji);
       document.getElementById('stdFieldsWrap').classList.toggle('hidden', isGaji);
       document.getElementById('kainRollsWrap').classList.toggle('hidden', !isKain);
       document.getElementById('bonStoreWrap').classList.toggle('hidden', !isPelunasan);
       document.getElementById('notaUploadWrap').classList.toggle('hidden', !needsNota);
-      document.getElementById('cNotaLabel').textContent = isPelunasan
-        ? 'Bukti Transfer / Foto Cash Pelunasan (Google Drive)'
+      document.getElementById('cNotaLabel').textContent = t === 'in'
+        ? 'Bukti Transfer / Foto Nota Pemasukan (Opsional · Google Drive)'
         : 'Bukti Nota (disimpan ke Google Drive agar ringan)';
+      const notePlaceholders = {
+        'Pembayaran Operasional': 'Misal: Beli cat sablon, beli plastik dan lakban',
+        'Pembelian Kain': 'Misal: Beli Combed 30s hitam 2 roll supplier Bandung',
+        'Pelunasan Bon': 'Misal: Pelunasan bon Toko Bintang Jaya',
+        'Jasa Sablon': 'Misal: DP / pelunasan jasa sablon 50 pcs kaos event',
+        'Pembelian Online': 'Misal: Pencairan order Shopee / Tokopedia / TikTok Shop',
+        'Pemasukan Lainnya': 'Misal: Refund supplier, jual sisa kain, atau bunga bank'
+      };
+      const noteEl = document.getElementById('cNote');
+      if (noteEl) noteEl.placeholder = notePlaceholders[cat] || 'Tulis keterangan transaksi...';
       if (isPelunasan) populateBonStores();
       if (isGaji) renderWorkerRows();
     }
