@@ -405,7 +405,7 @@
         </div>
         <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1">
           <label class="block text-[11px] font-semibold text-amber-900">Kode Balancing *</label>
-          <input id="opsEditCode" type="text" required placeholder="Kode sama dengan Kode Balancing Stok" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs uppercase" />
+          <input id="opsEditCode" type="text" placeholder="Opsional jika Kode Balancing Pusat kosong" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs uppercase" />
           <p class="text-[10px] text-amber-800">Otomatis dicatat ke Audit Trail aplikasi Pusat.</p>
         </div>
         <button type="submit" class="btn-tap w-full rounded-lg bg-slate-900 py-2 font-semibold text-white">Simpan &amp; Catat Audit Trail</button>
@@ -1042,8 +1042,9 @@ const STORAGE_KEY = 'saneero_pusat_v1';
     function checkBalanceCode(entered) {
       const req = String((state.config && state.config.balanceCode) || '').trim().toUpperCase();
       const val = String(entered || '').trim().toUpperCase();
+      if (!req) return true; // Jika Kode Balancing di Pusat kosong, boleh langsung lanjut tanpa kode
       if (!val) { toast('Kode balancing wajib diisi.'); return false; }
-      if (req && val !== req) { toast('Kode balancing tidak cocok!'); return false; }
+      if (val !== req) { toast('Kode balancing tidak cocok!'); return false; }
       return true;
     }
 
