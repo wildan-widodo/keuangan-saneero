@@ -1127,7 +1127,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       }
 
       // Inject compact toggle button in header button row if not present
-      const hdrBtnRow = document.querySelector('header .flex.items-center.gap-2, header .flex.flex-wrap.items-center.gap-1\.5, header .flex.gap-2');
+      const hdrBtnRow = document.querySelector('header .flex.items-center.gap-2, header .flex.flex-wrap.items-center, header .flex.gap-2');
       if (hdrBtnRow && !document.getElementById('viewModeBtn')) {
         const b = document.createElement('button');
         b.type = 'button';
