@@ -372,6 +372,81 @@
     </div>
   </div>
 
+
+  <!-- MODAL: Edit Lengkap Bon Toko -->
+  <div id="editDebtModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Edit Lengkap Bon Toko</h3>
+        <button type="button" data-close="editDebtModal" class="text-xs font-semibold text-slate-500">Tutup</button>
+      </div>
+      <form id="editDebtForm" class="space-y-3 text-xs">
+        <input type="hidden" id="edId" />
+        <div>
+          <label class="mb-1 block font-medium">Nama Toko</label>
+          <input id="edStore" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="mb-1 block font-medium">Total Bon (Rp)</label>
+            <input id="edTotal" type="text" inputmode="numeric" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2 money-input" placeholder="0" />
+          </div>
+          <div>
+            <label class="mb-1 block font-medium">Sudah Dibayar (Rp)</label>
+            <input id="edPaid" type="text" inputmode="numeric" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2 money-input" placeholder="0" />
+          </div>
+        </div>
+        <div id="edLeftPreview" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700">Sisa Bon: Rp0</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="mb-1 block font-medium">Jatuh Tempo</label>
+            <input id="edDue" type="date" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" />
+          </div>
+          <div>
+            <label class="mb-1 block font-medium">Status</label>
+            <select id="edStatus" class="w-full rounded-lg border border-slate-200 px-2.5 py-2">
+              <option value="Belum Lunas">Belum Lunas</option>
+              <option value="Cicil">Cicil</option>
+              <option value="Lunas">Lunas</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block font-medium">Alasan / Catatan Perubahan</label>
+          <input id="edNote" placeholder="Misal: koreksi total nota atau revisi jatuh tempo" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" />
+        </div>
+        <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1">
+          <label class="block text-[11px] font-semibold text-amber-900">Kode Balancing Stok (Opsional jika kosong di Pusat)</label>
+          <input id="edCode" type="text" placeholder="Masukkan kode balancing jika diaktifkan" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs uppercase" />
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="edDeleteBtn" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 font-semibold text-rose-700 hover:bg-rose-100">Hapus</button>
+          <button type="submit" class="btn-tap flex-1 rounded-lg bg-slate-900 py-2.5 font-semibold text-white">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Konfirmasi Hapus Bon -->
+  <div id="delDebtModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-xs rounded-2xl bg-white p-5 shadow-xl space-y-3 text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-rose-700">Hapus Bon Toko</h3>
+        <button type="button" data-close="delDebtModal" class="text-xs font-semibold text-slate-500">Tutup</button>
+      </div>
+      <input type="hidden" id="delDebtId" />
+      <p id="delDebtText" class="text-slate-600"></p>
+      <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2 space-y-1">
+        <label class="block text-[10px] font-semibold text-amber-900">Kode Balancing Stok (Opsional jika kosong)</label>
+        <input id="delDebtCode" type="text" placeholder="Masukkan kode balancing" class="w-full rounded-lg border border-amber-200 bg-white px-2 py-1.5 text-xs uppercase" />
+      </div>
+      <div class="flex gap-2">
+        <button type="button" data-close="delDebtModal" class="flex-1 rounded-lg border border-slate-200 py-2 font-semibold text-slate-600">Batal</button>
+        <button type="button" id="delDebtConfirmBtn" class="flex-1 rounded-lg bg-rose-600 py-2 font-semibold text-white hover:bg-rose-700">Hapus Bon</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Bayar / Cicil Bon -->
   <div id="payModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
     <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
@@ -567,8 +642,9 @@ const STORAGE_KEY = 'saneero_pusat_v1';
               <div class="flex items-center gap-2"><span class="font-bold text-slate-900">${d.storeName}</span><span class="rounded-full px-2 py-0.5 text-[10px] font-semibold ${badge}">${lunas ? 'Lunas' : overdue ? 'Lewat Tempo' : d.status}</span></div>
               <div class="text-[11px] text-slate-500">Jatuh tempo: ${d.dueDate} · Total ${formatRp(d.total)} · Dibayar ${formatRp(d.paid)}</div>
             </div>
-            <div class="flex items-center gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="font-bold ${lunas ? 'text-emerald-700' : 'text-rose-700'}">${formatRp(left)}</span>
+              <button type="button" data-ed-debt="${d.id}" class="ed-debt-btn rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
               ${lunas ? '' : `<button type="button" data-pay="${d.id}" class="pay-btn rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white">Bayar</button>`}
             </div>
           </div>`;
@@ -580,6 +656,10 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         document.getElementById('payInfo').textContent = `${d.storeName} · Sisa ${formatRp(d.total - d.paid)}`;
         setMoneyVal('payAmt', d.total - d.paid);
         openModal('payModal');
+      }));
+
+      document.querySelectorAll('.ed-debt-btn').forEach(b => b.addEventListener('click', () => {
+        openEditDebtModal(b.dataset.edDebt);
       }));
     }
 
@@ -1209,6 +1289,120 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         }
       });
     })();
+  
+    function updateEdLeftPreview() {
+      const tot = parseMoney(document.getElementById('edTotal').value);
+      const paid = parseMoney(document.getElementById('edPaid').value);
+      const left = Math.max(0, tot - paid);
+      const el = document.getElementById('edLeftPreview');
+      if (el) {
+        el.textContent = left <= 0 ? `Sisa Bon: Rp0 (Lunas)` : `Sisa Bon: ${formatRp(left)}`;
+        el.className = left <= 0
+          ? 'rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-800'
+          : 'rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700';
+      }
+      const st = document.getElementById('edStatus');
+      if (st) {
+        if (paid >= tot && tot > 0) st.value = 'Lunas';
+        else if (paid > 0) st.value = 'Cicil';
+        else st.value = 'Belum Lunas';
+      }
+    }
+
+    function openEditDebtModal(id) {
+      const d = (state.debts || []).find(x => x.id === id);
+      if (!d) return;
+      document.getElementById('edId').value = d.id;
+      document.getElementById('edStore').value = d.storeName || '';
+      setMoneyVal('edTotal', d.total || 0);
+      setMoneyVal('edPaid', d.paid || 0);
+      document.getElementById('edDue').value = d.dueDate || new Date().toISOString().slice(0, 10);
+      document.getElementById('edStatus').value = d.status || ((d.paid >= d.total) ? 'Lunas' : (d.paid > 0 ? 'Cicil' : 'Belum Lunas'));
+      document.getElementById('edNote').value = '';
+      document.getElementById('edCode').value = '';
+      updateEdLeftPreview();
+      openModal('editDebtModal');
+    }
+
+    document.getElementById('edTotal').addEventListener('input', updateEdLeftPreview);
+    document.getElementById('edPaid').addEventListener('input', updateEdLeftPreview);
+
+    document.getElementById('editDebtForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('edId').value;
+      const idx = (state.debts || []).findIndex(x => x.id === id);
+      if (idx < 0) { closeModal('editDebtModal'); return; }
+      const code = document.getElementById('edCode').value.trim().toUpperCase();
+      if (!checkBalanceCode(code)) { document.getElementById('edCode').focus(); return; }
+      const prev = state.debts[idx];
+      const newStore = document.getElementById('edStore').value.trim();
+      const newTotal = Math.max(0, parseMoney(document.getElementById('edTotal').value));
+      const newPaid = Math.max(0, parseMoney(document.getElementById('edPaid').value));
+      const newDue = document.getElementById('edDue').value;
+      const newStatus = document.getElementById('edStatus').value;
+      const note = document.getElementById('edNote').value.trim();
+
+      const diffs = [];
+      if (prev.storeName !== newStore) diffs.push(`Toko: ${prev.storeName}→${newStore}`);
+      if (Number(prev.total || 0) !== newTotal) diffs.push(`Total: ${formatRp(prev.total)}→${formatRp(newTotal)}`);
+      if (Number(prev.paid || 0) !== newPaid) diffs.push(`Dibayar: ${formatRp(prev.paid)}→${formatRp(newPaid)}`);
+      if (prev.dueDate !== newDue) diffs.push(`Jatuh Tempo: ${prev.dueDate}→${newDue}`);
+      if ((prev.status || '') !== newStatus) diffs.push(`Status: ${prev.status || '-'}→${newStatus}`);
+
+      state.debts[idx] = {
+        ...prev,
+        storeName: newStore,
+        total: newTotal,
+        paid: newPaid,
+        dueDate: newDue,
+        status: newStatus
+      };
+
+      if (diffs.length) {
+        logAuditKeuangan({
+          action: 'Edit Bon Toko',
+          code: code || 'BEBAS',
+          articleId: id,
+          articleName: newStore,
+          changes: diffs.join(' · ') + ` · Sisa: ${formatRp(Math.max(0, newTotal - newPaid))}`,
+          note
+        });
+      }
+      saveState(); closeModal('editDebtModal'); render();
+      toast(`Bon "${newStore}" diperbarui & tercatat di Audit Trail.`);
+    });
+
+    document.getElementById('edDeleteBtn').addEventListener('click', () => {
+      const id = document.getElementById('edId').value;
+      const d = (state.debts || []).find(x => x.id === id);
+      if (!d) return;
+      document.getElementById('delDebtId').value = d.id;
+      document.getElementById('delDebtCode').value = '';
+      document.getElementById('delDebtText').textContent = `Hapus bon "${d.storeName}" (Total ${formatRp(d.total)}, Sisa ${formatRp(Math.max(0, d.total - d.paid))})?`;
+      closeModal('editDebtModal');
+      openModal('delDebtModal');
+    });
+
+    document.getElementById('delDebtConfirmBtn').addEventListener('click', () => {
+      const id = document.getElementById('delDebtId').value;
+      const code = document.getElementById('delDebtCode').value.trim().toUpperCase();
+      if (!checkBalanceCode(code)) { document.getElementById('delDebtCode').focus(); return; }
+      const idx = (state.debts || []).findIndex(x => x.id === id);
+      if (idx < 0) { closeModal('delDebtModal'); return; }
+      const d = state.debts[idx];
+      state.debts.splice(idx, 1);
+      logAuditKeuangan({
+        action: 'Hapus Bon Toko',
+        code: code || 'BEBAS',
+        articleId: d.id,
+        articleName: d.storeName,
+        changes: `Hapus bon total ${formatRp(d.total)} (dibayar ${formatRp(d.paid)}, sisa ${formatRp(Math.max(0, d.total - d.paid))})`,
+        note: ''
+      });
+      saveState(); closeModal('delDebtModal'); render();
+      toast(`Bon "${d.storeName}" dihapus & tercatat di Audit Trail.`);
+    });
+
   </script>
 </body>
 </html>
